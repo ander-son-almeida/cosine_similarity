@@ -1,0 +1,6 @@
+df_ref = (spark.read.table("pr_explo.d8475s273_avimrc.lz_gaf_publico_veiculo_contrato_perf_final_pj")
+            .select(F.lpad(F.col("ccpf_cnpj_publico").cast("string"), 8, "0").alias("doc"),
+                    F.col("safra").cast("string").alias("safra"))
+            .distinct()
+            .withColumn("data_ref", F.last_day(F.add_months(F.to_date("safra", "yyyyMM"), -1))))
+df_ref.write.mode("overwrite").option("overwriteSchema", "true").saveAsTable(f"{SCHEMA_SAIDA}.extrato_data_ref_pj")
