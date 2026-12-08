@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diagnóstico da Carteira · CP 348 · protótipo v3 (valores simulados)</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--vinho:#8c1d2c;--vinho2:#a8243a;--txt:#1f2328;--sub:#6b7280;--bg:#f5f4f2;--card:#fff;--linha:#e4e1dc;
+  --verde:#2e7d4f;--amarelo:#d9a400;--vermelho:#c0392b;--cinza:#9aa3ad;--e1:#8c1d2c;--e2:#d9822b;--e3:#3f6fb0;--e4:#2e7d4f}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:13.5px}
+header{background:var(--vinho);color:#fff;padding:12px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+header h1{margin:0;font-size:18px;font-weight:600}header .meta{font-size:12px;opacity:.9}
+header select{background:#fff;border:none;border-radius:4px;padding:4px 8px;font-size:13px}
+nav{display:flex;flex-wrap:wrap;background:var(--vinho2);padding:0 14px;position:sticky;top:0;z-index:5}
+nav button{background:none;border:none;color:#fff;padding:11px 14px;font-size:13.5px;cursor:pointer;opacity:.78;border-bottom:3px solid transparent}
+nav button.ativa{opacity:1;border-bottom-color:#fff;font-weight:600}
+nav button.cfg{margin-left:auto;background:rgba(255,255,255,.12);border-radius:4px 4px 0 0}
+main{padding:18px 22px;max-width:1400px;margin:auto}
+.aba{display:none}.aba.ativa{display:block}
+.entrega{background:#fff;border-left:4px solid var(--vinho);padding:9px 14px;margin-bottom:16px;font-size:12.5px;color:#333}
+.entrega b{color:var(--vinho)}
+h2.bloco{font-size:15px;margin:22px 0 10px;padding-bottom:6px;border-bottom:2px solid var(--linha);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h2.bloco .pill{font-size:11px;color:#fff;padding:2px 8px;border-radius:10px;font-weight:600}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g6{grid-template-columns:repeat(6,1fr)}
+.g21{grid-template-columns:2fr 1fr}
+@media(max-width:1100px){.g6{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.g2,.g3,.g6,.g21{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--linha);border-radius:6px;padding:13px 14px}
+.card h3{margin:0 0 3px;font-size:14px}.card .sub{font-size:11.5px;color:var(--sub);margin-bottom:9px}
+.kpi .rot{font-size:11.5px;color:var(--sub)}.kpi .val{font-size:22px;font-weight:600;margin:2px 0}
+.kpi .var{font-size:11.5px}.kpi canvas{height:36px!important;max-height:36px;margin-top:6px}
+.manchete{font-size:16px;font-weight:600;background:#fff;border:1px solid var(--linha);border-left:5px solid var(--vermelho);padding:12px 14px;border-radius:6px;margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{padding:5px 11px;border-radius:14px;font-size:12px;font-weight:600}
+.chip.bom{background:#e3f1e8;color:var(--verde)}.chip.ruim{background:#f8e1de;color:var(--vermelho)}
+.ciclo{display:flex;align-items:stretch;gap:6px}
+.etapa{flex:1;border-radius:8px;padding:11px;color:#fff;text-align:center}
+.etapa .n{font-size:12px}.etapa .v{font-size:22px;font-weight:700;margin:3px 0}.etapa .d{font-size:11px;opacity:.95}
+.seta{align-self:center;font-size:22px;color:var(--cinza)}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{padding:5px 7px;border-bottom:1px solid var(--linha);text-align:center}
+th{background:#f1eeea;font-weight:600}td.esq,th.esq{text-align:left}
+.f{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:middle}
+.fv{background:var(--verde)}.fa{background:var(--amarelo)}.fr{background:var(--vermelho)}.fn{background:#d5d9de}
+.mapa td{padding:0;border:2px solid #fff;height:26px;min-width:30px;font-size:10.5px;color:#fff;font-weight:600}
+.mapa th{font-size:10.5px;padding:3px;background:#fff;font-weight:500;color:var(--sub)}
+.mapa td.ant{opacity:.55;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.35) 0 3px,transparent 3px 7px)}
+.heat td{border:1px solid #fff;font-size:11.5px;padding:6px 3px}
+.heat td.abaixo{outline:2.5px solid var(--vermelho);outline-offset:-3px;font-weight:700}
+.heat td.fronteira{outline:2.5px solid #111;outline-offset:-3px;font-weight:700}
+.tag{display:inline-block;padding:2px 9px;border-radius:10px;font-size:11.5px;color:#fff;font-weight:600}
+select{padding:3px 6px;font-size:12.5px}
+input[type=number]{width:78px;padding:3px 5px;font-size:12.5px;border:1px solid #c9c4bc;border-radius:3px;text-align:right}
+input[type=number].alterado{background:#fff6d6;border-color:var(--amarelo)}
+.nota{font-size:11.5px;color:var(--sub);margin-top:7px}
+.leitura{font-size:13px;line-height:1.5}
+.leitura .acao{margin-top:10px;padding:9px 11px;background:#fbf3e3;border-left:4px solid var(--amarelo);font-weight:600}
+.padrao{display:flex;gap:6px;margin:6px 0 10px}.padrao span{flex:1;text-align:center;font-size:11px;color:#fff;border-radius:4px;padding:5px 2px;font-weight:600}
+.sim-ctrl{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px}
+@media(max-width:1000px){.sim-ctrl{grid-template-columns:1fr 1fr}}
+.sim-ctrl label{font-size:11.5px;color:var(--sub);display:block;margin-bottom:4px}
+.sim-res{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+@media(max-width:1000px){.sim-res{grid-template-columns:1fr 1fr}}
+.sim-res .card{padding:10px}.sim-res .val{font-size:19px;font-weight:700}.antes{color:var(--sub);font-size:12px}
+details{margin-top:14px}summary{cursor:pointer;font-weight:600;color:var(--vinho);padding:6px 0}
+canvas{max-height:310px}
+.leg{display:flex;gap:14px;font-size:11.5px;color:var(--sub);margin-top:6px;flex-wrap:wrap}
+.leg i{display:inline-block;width:16px;height:0;border-top:2px dashed;margin-right:4px;vertical-align:middle}
+.passo td{font-size:12.5px}.passo .conta{font-family:Consolas,monospace;font-size:12px;color:#333;text-align:left}
+.btn{background:var(--vinho);color:#fff;border:none;border-radius:4px;padding:6px 12px;cursor:pointer;font-size:12.5px}
+.btn.sec{background:#fff;color:var(--vinho);border:1px solid var(--vinho)}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>Diagnóstico da Carteira</h1><div class="meta">Protótipo v3 · valores simulados · data-base out/26 · régua única de escore BVS (627 / 576 / 531 / 474) · faróis pelas metas de apetite</div></div>
+  <div class="meta">Produto <select><option>Crédito Pessoal 348</option><option>Crédito Pessoal 346</option><option>Capital de Giro</option></select></div>
+</header>
+<nav id="nav"></nav>
+<main>
+
+<!-- ================= 0 · RESUMO ================= -->
+<section class="aba" id="a0">
+  <div class="manchete" id="manchete"></div>
+  <div class="chips" id="chips"></div>
+  <div class="grid g6" id="kpis"></div>
+  <div class="card" style="margin-top:14px">
+    <h3>Ciclo de crédito · últimas 3 safras maduras (ago–out/25)</h3>
+    <div class="sub">número grande = valor do indicador principal · % = consumo do limite de apetite (100% = no limite) · verde ≤ meta · amarelo entre meta e limite · vermelho acima do limite</div>
+    <div class="ciclo" id="cicloResumo"></div>
+  </div>
+  <div class="grid g21" style="margin-top:14px">
+    <div class="card"><h3>Mapa de faróis · etapas do ciclo × safras</h3>
+      <div class="sub">número = consumo do limite (%) · hachurado = sinal antecipado em safra sem 12 meses (IDS 6m no Comportamento, Over30 no MOB 3 na Cobrança)</div>
+      <div style="overflow-x:auto"><table class="mapa" id="mapaFarois"></table></div></div>
+    <div class="card"><h3>Estratégia por faixa de escore</h3><div class="sub">LA ex post por faixa · cor = ação · linhas = meta e limite de LA</div><canvas id="cResumoFaixa"></canvas></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Ponte da provisão · set/26 → out/26</h3><div class="sub">R$ mi · despesa do mês = 1.666 − 1.640 + 84 = R$ 110 mi</div><canvas id="cResumoPonte"></canvas></div>
+    <div class="card"><h3>Taxa over90 · ponte de 6 meses</h3><div class="sub">p.p. · mar/26 → set/26</div><canvas id="cResumoTaxa"></canvas></div>
+  </div>
+</section>
+
+<!-- ================= 1 · PONTE DO MÊS ================= -->
+<section class="aba" id="a1">
+  <div class="entrega"><b>Pergunta:</b> o que mudou e por quê? <b>Entrega:</b> separa piora real (Risco recorrente) do efeito de baixa (Processo de baixa) e do Tamanho da carteira; mostra se a cobrança recupera ou se o over90 sai por baixa. <b>Decisão:</b> agir (risco) ou explicar (contábil).</div>
+  <div class="grid g2">
+    <div class="card"><h3>Taxa over90 · mar/26 → set/26 · Δ +2,38 p.p.</h3><div class="sub">p.p.</div><canvas id="cPonteTaxa"></canvas></div>
+    <div class="card"><h3>Saldo over90 · mar/26 → set/26 · Δ +R$ 682,5 mi</h3><div class="sub">R$ mi · <span style="color:var(--verde)">■ saída boa</span> · <span style="color:#7f8c9b">■ saída contábil</span> · <span style="color:#c7ccd2">■ neutra</span></div><canvas id="cPonteSaldo"></canvas></div>
+  </div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Decomposição mensal do saldo em atraso</h3><div class="sub">R$ mi · a transferência para prejuízo acontece em lotes (dez, mar, ago, set)</div><canvas id="cDecompMes"></canvas></div>
+    <div class="card"><h3>Taxa over90 × quantidade de contratos</h3><div class="sub">▼ = mês com baixa em lote</div><canvas id="cTaxaQtd"></canvas></div>
+  </div>
+  <div class="grid g3" style="margin-top:14px">
+    <div class="card"><h3>Taxa de saída boa</h3><div class="sub">(quitação + cura + melhora parcial) ÷ entrada em over90</div><canvas id="cSaidaBoa"></canvas></div>
+    <div class="card"><h3>Ponte da provisão · set/26 → out/26</h3><div class="sub">R$ mi</div><canvas id="cPonteProv"></canvas></div>
+    <div class="card"><h3>Renegociação rastreada</h3><div class="sub">R$ mi que saíram do over90 do CP 348 por renegociação e foram para o produto Renegociação</div><canvas id="cReneg"></canvas></div>
+  </div>
+</section>
+
+<!-- ================= 2 · SAFRAS ================= -->
+<section class="aba" id="a2">
+  <div class="entrega"><b>Pergunta:</b> de qual safra vem o problema e em que etapa ele nasceu? <b>Entrega:</b> padrão do ciclo e leitura automática por safra, seguidos dos gráficos de cada etapa com as linhas de meta e limite de apetite.</div>
+  <div class="card"><h3>Visão geral · safras maduras</h3><div class="sub">farol = indicador principal da etapa contra meta e limite · valor do indicador</div>
+    <div style="overflow-x:auto"><table id="tVisao"></table></div></div>
+  <div class="leg"><span><i style="border-color:var(--verde)"></i>meta de apetite</span><span><i style="border-color:var(--vermelho)"></i>limite de apetite</span></div>
+
+  <h2 class="bloco"><span class="pill" style="background:var(--e1)">1</span>Originação</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Produção por faixa de escore e IQS</h3><div class="sub">R$ mi liberados · linha = IQS (% do valor em alto + altíssimo risco)</div><canvas id="cProducao"></canvas></div>
+    <div class="card"><h3>Funil</h3><div class="sub">% de aprovação e de contratação sobre propostas · definição única</div><canvas id="cFunil"></canvas></div>
+  </div>
+  <h2 class="bloco"><span class="pill" style="background:var(--e2)">2</span>Comportamento do Cliente</h2>
+  <div class="card"><h3>IDS líquido por safra · 6, 9 e 12 meses</h3><div class="sub">% que piorou de faixa no escore de mercado − % que melhorou · meta e limite referem-se ao IDS 12m</div><canvas id="cIDS"></canvas></div>
+  <h2 class="bloco"><span class="pill" style="background:var(--e3)">3</span>Cobrança</h2>
+  <div class="grid g2">
+    <div class="card"><h3>IME · indicador de migração de estágio (12 meses)</h3><div class="sub">% dos contratos de M0 que pioraram até o M12: estágio 2, estágio 3, renegociação (inclui liquidação via renegociação) ou WO · linha = ativo problemático 12m (apoio)</div><canvas id="cIME"></canvas></div>
+    <div class="card"><h3>IME aberto: piorou × manteve × melhorou</h3><div class="sub">% dos contratos de M0 · melhorou = quitação com recursos próprios</div><canvas id="cIMEaberto"></canvas></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Curvas de safra</h3><div class="sub">Over30 no MOB 3 · Over60 no MOB 6 · Over90 no MOB 12</div><canvas id="cOver" style="max-height:250px"></canvas></div>
+  <h2 class="bloco"><span class="pill" style="background:var(--e4)">4</span>Resultado</h2>
+  <div class="grid g2">
+    <div class="card"><h3>LA ex ante × ex post</h3><div class="sub">loss absorption = margem ÷ despesa de provisão</div><canvas id="cLA"></canvas></div>
+    <div class="card"><h3>Concentração da perda esperada</h3><div class="sub">barras = % da PE do produto · linha = concentração (% da PE ÷ % do saldo)</div><canvas id="cConc"></canvas></div>
+  </div>
+  <details><summary>Detalhe · matriz de migração de escore e estágios mês a mês</summary>
+    <div class="grid g2" style="margin-top:8px">
+      <div class="card"><h3>Matriz de migração · 12 meses · consolidado</h3><div class="sub">% da linha · linhas = faixa na concessão · colunas = faixa 12 meses depois</div><table class="heat" id="tMatriz"></table></div>
+      <div class="card"><h3>Estágio 1 × estágio 2 mês a mês · safra set/25</h3><div class="sub">% dos contratos presentes</div><canvas id="cEstagios"></canvas></div>
+    </div>
+  </details>
+</section>
+
+<!-- ================= 3 · PERFIS ================= -->
+<section class="aba" id="a3">
+  <div class="entrega"><b>Pergunta:</b> quem é o cliente da safra e o que mudou nele? <b>Entrega:</b> todas as características do cliente num gráfico só (índice base 100 = média de 2024), seus limites de apetite e a separação da piora do IME em efeito mix (quem entrou) e efeito risco (o risco de cada faixa).</div>
+  <div class="card"><h3>Perfil do cliente na concessão · índice base 100</h3>
+    <div class="sub">100 = média de 2024 · acima de 100 = pior · faixa cinza = zona normal (90 a 110)</div><canvas id="cPerfil" style="max-height:360px"></canvas></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Valores da safra · <select id="sPerfil"></select></h3><div class="sub">valor original, média de 2024, meta e limite de apetite</div><table id="tPerfil"></table></div>
+    <div class="card"><h3>O que explica a piora do IME</h3>
+      <div class="sub">de <select id="sDe"></select> para <select id="sPara"></select> · decomposição por faixa de escore</div>
+      <table id="tDecomp"></table><div class="nota" id="nDecomp"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Risco dentro de cada característica</h3><div class="sub">IME por grupo de cliente · se a linha sobe, o mesmo perfil ficou mais arriscado (efeito risco)</div><canvas id="cRiscoCarac"></canvas></div>
+</section>
+
+<!-- ================= 4 · ESTRATÉGIA E PREÇO ================= -->
+<section class="aba" id="a4">
+  <div class="entrega"><b>Pergunta:</b> o que aconteceu na safra e onde agir? <b>Entrega:</b> leitura integrada da safra contra o apetite, tabela por faixa de escore, onde o preço não cobre o risco, onde cortar e um simulador que mostra se a política leva a carteira para dentro do apetite.</div>
+  <h2 class="bloco"><span class="pill" style="background:var(--vinho)">a</span>Leitura integrada da safra · <select id="sImpressao"></select></h2>
+  <div class="grid g21">
+    <div class="card"><h3>Impressão digital da safra</h3><div class="sub">consumo do limite de apetite de cada indicador (100% = no limite) · cor = farol · ● = indicador principal da etapa</div><canvas id="cImpressao" style="max-height:440px"></canvas></div>
+    <div class="card"><h3>Leitura</h3><div class="sub">gerada por regra: onde saiu do apetite → por quê → propagação → resultado</div><div id="leitura" class="leitura"></div></div>
+  </div>
+  <h2 class="bloco"><span class="pill" style="background:var(--vinho)">b</span>Tabela de estratégia por faixa de escore</h2>
+  <div class="card"><div class="sub" id="regraAcao"></div><div style="overflow-x:auto"><table id="tFaixa"></table></div></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div><h2 class="bloco" style="margin-top:0"><span class="pill" style="background:var(--vinho)">c</span>Onde o preço não cobre o risco</h2>
+      <div class="card"><h3>Escore × taxa efetiva anual</h3><div class="sub">% dos contratos da faixa · borda vermelha = taxa abaixo do preço mínimo da faixa (captação + perda esperada anual + custo operacional)</div><div style="overflow-x:auto"><table class="heat" id="tEscoreTaxa"></table></div></div></div>
+    <div><h2 class="bloco" style="margin-top:0"><span class="pill" style="background:var(--vinho)">d</span>Onde cortar</h2>
+      <div class="card"><h3>Taxa efetiva × comprometimento de renda</h3><div class="sub">inadimplência por célula · borda preta = zona em que a inadimplência consome a margem (≥ 20%)</div><div style="overflow-x:auto"><table class="heat" id="tTaxaComp"></table></div></div></div>
+  </div>
+  <h2 class="bloco"><span class="pill" style="background:var(--vinho)">e</span>Simulador de política</h2>
+  <div class="card">
+    <div class="sub">aplica a regra sobre a produção recente (base: R$ 600 mi/mês) e recalcula volume, IME, LA e resultado com os dados históricos de cada célula; o farol compara com as metas de apetite</div>
+    <div class="sim-ctrl">
+      <div><label>Corte de escore</label><select id="pEscore"><option value="5">Aceitar todas as faixas</option><option value="4">Recusar altíssimo (&lt; 474)</option><option value="3">Recusar alto e altíssimo (&lt; 531)</option></select></div>
+      <div><label>Comprometimento máximo</label><select id="pComp"><option value="6">Sem limite</option><option value="5">Até 30%</option><option value="4">Até 20%</option><option value="3">Até 15%</option></select></div>
+      <div><label>Restritivo grau 4/5</label><select id="pRest"><option value="0">Aceitar</option><option value="1">Recusar no alto e altíssimo</option><option value="2">Recusar em todas as faixas</option></select></div>
+      <div><label>Aumento de taxa no alto e altíssimo: <b id="pTaxaV">0</b> p.p.</label><input type="range" id="pTaxa" min="0" max="20" step="2" value="0" style="width:100%"></div>
+    </div>
+    <div class="sim-res" id="simRes"></div>
+    <div class="grid g2" style="margin-top:12px"><div><canvas id="cSimVol"></canvas></div><div><canvas id="cSimLA"></canvas></div></div>
+    <div class="nota">O aumento de taxa reduz a contratação (1,5% do volume por p.p.) e piora um pouco o risco de quem aceita (seleção adversa: +0,4% no IME por p.p.). Parâmetros simulados, a calibrar com o histórico.</div>
+  </div>
+  <h2 class="bloco"><span class="pill" style="background:var(--vinho)">f</span>O cliente bom está indo embora?</h2>
+  <div class="grid g2">
+    <div class="card"><h3>Contratação ÷ aprovação por faixa de escore</h3><div class="sub">1º sem/25 × 2º sem/26</div><canvas id="cFunilFaixa"></canvas></div>
+    <div class="card"><h3>Taxa média × perda esperada por faixa</h3><div class="sub">barras = taxa média a.a. · linha = PE ÷ exposição · rótulo = taxa − perda</div><canvas id="cTaxaPE"></canvas></div>
+  </div>
+</section>
+
+<!-- ================= 5 · PRODUTO ================= -->
+<section class="aba" id="a5">
+  <div class="entrega"><b>Pergunta:</b> como é o produto? <b>Entrega:</b> contexto para a margem e para a comparação entre produtos. <b>Sem farol:</b> explica, não diagnostica.</div>
+  <div class="card"><h3>Resumo por produto</h3><table id="tProduto"></table></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>% de contratos ainda ativos · safra jan/25</h3><div class="sub">quitação antecipada reduz a margem realizada (LA ex post)</div><canvas id="cAtivos"></canvas></div>
+    <div class="card"><h3>Prazo médio por ano de originação</h3><div class="sub">nº de parcelas</div><canvas id="cPrazo"></canvas></div>
+  </div>
+</section>
+
+<!-- ================= 6 · METAS DE APETITE ================= -->
+<section class="aba" id="a6">
+  <div class="entrega"><b>Pergunta:</b> qual é o combinado? <b>Entrega:</b> metas e limites de cada indicador. As metas de Resultado, Cobrança e Originação são calculadas de trás para frente a partir do LA mínimo; as demais são calibradas nas safras que ficaram dentro do apetite. Qualquer alteração aqui recalcula todos os faróis da ferramenta.</div>
+  <div class="grid g2">
+    <div class="card"><h3>1 · Premissas da cascata</h3><div class="sub">decisões do comitê e parâmetros do produto</div>
+      <table id="tPremissas"></table>
+      <div style="margin-top:10px;display:flex;gap:8px"><button class="btn sec" id="btnPadrao">Restaurar valores padrão</button></div></div>
+    <div class="card"><h3>2 · Cascata: do resultado à originação</h3><div class="sub">cada passo usa o anterior · contas recalculadas com as premissas</div>
+      <table class="passo" id="tCascata"></table><div class="nota" id="nCascata"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>3 · Calibração histórica dos indicadores sem fórmula</h3>
+    <div class="sub" id="subCalib"></div>
+    <table id="tCalib"></table>
+    <div class="nota">Campos em amarelo foram alterados manualmente. Concentração da PE usa limites absolutos.</div></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>4 · Resultado da régua · safras maduras</h3><div class="sub">quantas safras ficam fora do apetite em cada etapa</div><canvas id="cRegua"></canvas></div>
+    <div class="card"><h3>5 · Tabela consolidada do apetite</h3><div class="sub">o que a ferramenta está usando agora</div><table id="tConsolidado"></table></div>
+  </div>
+</section>
+</main>
+
+<script>
+// =====================================================================
+// DADOS SIMULADOS
+// =====================================================================
+const S=["jan/25","fev/25","mar/25","abr/25","mai/25","jun/25","jul/25","ago/25","set/25","out/25","nov/25","dez/25",
+         "jan/26","fev/26","mar/26","abr/26","mai/26","jun/26","jul/26","ago/26","set/26","out/26"];
+const NM=10;
+const FX=["Baixíssimo (≥ 627)","Baixo (576–627)","Médio (531–576)","Alto (474–531)","Altíssimo (< 474)"];
+const FXc=["Baixíssimo","Baixo","Médio","Alto","Altíssimo"];
+const CORFX=["#0f4d2a","#3aa35b","#d8d2c4","#e9895d","#8c1d2c"];
+const MIX=[[25.8,22.9,20.7,18.5,12.0],[24.9,22.8,21.2,19.0,12.1],[25.1,23.4,21.5,17.9,12.1],[26.6,22.0,21.4,18.6,11.3],[26.1,21.6,19.5,18.5,14.3],
+  [26.7,22.7,20.8,18.6,11.2],[22.0,20.0,19.6,21.2,17.2],[23.4,20.0,21.5,21.2,14.0],[20.8,18.2,18.6,20.6,21.9],[21.5,18.8,19.7,20.6,19.3],
+  [19.3,18.1,20.2,21.1,21.4],[20.6,19.9,20.0,21.1,18.4],[17.9,19.2,20.0,21.5,21.3],[17.6,19.3,19.6,22.4,21.0],[16.4,18.1,20.2,22.9,22.4],
+  [18.6,18.9,21.6,22.6,18.3],[19.0,20.6,22.1,22.3,16.0],[19.9,20.8,21.8,21.4,16.1],[23.4,22.0,22.5,19.2,12.8],[23.2,23.5,21.9,19.1,12.3],
+  [24.1,21.7,22.6,19.7,11.9],[25.6,22.8,21.7,18.4,11.4]].map(r=>{const s=r.reduce((a,b)=>a+b,0);return r.map(x=>x/s*100);});
+const MIX24=(()=>{const r=[23.6,20.5,19.5,17.9,11.7],s=r.reduce((a,b)=>a+b,0);return r.map(x=>x/s*100);})();
+const PROD=[1057.8,1053.2,910.3,1059.7,1123.9,1080.2,1126.1,1021.0,1160.7,1282.4,1150.1,814.6,862.1,873.7,887.3,698.8,686.9,731.1,697.2,621.1,644.9,516.8];
+const REST=[9.2,9.9,10.4,11.1,13.1,13.5,14.1,14.7,17.3,16.3,16.0,16.5,17.2,16.5,16.6,16.8,16.4,16.3,15.9,16.2,16.5,16.5];
+const COMP=[11.4,11.7,12.0,11.4,12.2,12.0,11.8,11.2,11.2,10.9,10.8,10.6,10.6,10.7,11.1,11.2,11.8,12.3,11.5,11.6,11.5,11.8];
+const ENDV=[1.8,1.8,1.9,1.9,2.0,2.0,2.2,2.2,2.4,2.4,2.3,2.3,2.4,2.4,2.5,2.3,2.2,2.1,2.0,1.9,1.9,1.9];
+const APROV=[31.3,30.2,28.0,28.5,30.2,30.8,29.8,28.3,29.1,30.5,30.5,29.9,30.8,33.7,32.2,29.7,28.8,29.6,25.5,25.0,25.2,25.2];
+const CONTR=[11.3,10.7,10.2,10.5,11.2,10.7,10.5,10.0,10.9,10.3,11.2,11.9,10.7,11.2,10.5,9.2,8.5,8.6,7.4,6.8,6.9,6.9];
+const IDS12=[7.4,8.7,4.5,5.5,8.6,9.8,6.9,7.8,11.6,12.1];
+const IDS9=[6.8,7.9,4.9,5.6,8.0,9.1,7.2,7.5,10.4,10.9,9.8,9.1,8.0];
+const IDS6=[5.9,6.6,4.8,5.0,6.9,7.6,6.5,6.8,8.9,9.3,8.4,8.1,7.2,6.6,5.1,4.6];
+const O30=[1.4,1.6,1.5,1.7,2.0,1.6,1.7,1.5,1.8,2.0,2.0,1.7,1.7,1.9,2.2,1.7,2.0,2.0,1.6];
+const O60=[2.6,2.8,2.6,2.8,3.2,3.0,3.1,2.7,3.3,3.0,3.2,3.0,3.0,3.5,3.8,3.1];
+const O90=[4.6,5.3,2.6,3.4,4.0,4.6,5.4,4.2,4.2,4.6];
+const LAA=[1.49,1.51,1.57,1.43,1.44,1.43,1.49,1.52,1.44,1.38];
+const LAP=[1.04,0.97,0.96,0.94,0.94,0.98,0.93,0.97,0.87,0.89];
+const PEEXP=[20.1,20.3,19.7,20.0,21.0,20.8,21.2,20.6,21.9,20.4,19.9,22.1,21.2,18.1,16.7,16.0,15.5,15.0,14.6,14.2,13.9,13.5];
+const PESH=[2.6,2.8,2.6,3.5,4.3,4.3,4.9,4.7,5.8,6.9,6.5,5.3,5.4,5.1,5.1,3.6,3.3,3.0,2.4,2.0,1.7,1.5];
+const ESTQF=[29.6,30.5,32.2,36.8,39,40.8,42.9,45.8,47.1,53.8,58.6,58.3,58.6,62,62.4,67.3,70.5,72.9,76.3,83,90.9,100];
+const QUIT=[36,37,36,35,34,34,35,34,33,32];
+const ESTQ_TOTAL=13337.2;
+const APF=[4,6,9,13,22];          // ativo problemático 12m por faixa
+const IMEF=[9,13.5,20,28,44];     // IME 12m por faixa
+const FAT=[1,1,1,1.03,1.05,1.03,1.0,1.0,1.04,1.02]; // risco dentro da faixa, por safra
+
+// derivados
+const IQS=MIX.map(r=>r[3]+r[4]), ALT=MIX.map(r=>r[4]);
+const mixRisco=(mix,tab,fat)=>mix.reduce((s,x,k)=>s+x*tab[k],0)/100*fat;
+const AP=MIX.slice(0,NM).map((r,i)=>mixRisco(r,APF,FAT[i]));
+const IME=MIX.slice(0,NM).map((r,i)=>mixRisco(r,IMEF,FAT[i]));
+const IMEc=IME.map((v,i)=>{const rn=0.12+0.003*i,e3=0.26,wo=0.12;return {e2:v*(1-rn-e3-wo),e3:v*e3,rn:v*rn,wo:v*wo};});
+const ESTSH=PROD.map((p,i)=>p*ESTQF[i]/100/ESTQ_TOTAL*100);
+const CONC=PESH.map((p,i)=>p/ESTSH[i]);
+const REF24={ALT:MIX24[4],IQS:MIX24[3]+MIX24[4],REST:8.6,COMP:11.6,ENDV:1.8};
+const fmt=(x,d=1)=>x==null||isNaN(x)||!isFinite(x)?"–":x.toLocaleString("pt-BR",{minimumFractionDigits:d,maximumFractionDigits:d});
+const C={v:"#2e7d4f",a:"#d9a400",r:"#c0392b",n:"#d5d9de",vinho:"#8c1d2c",cinza:"#9aa3ad",azul:"#3f6fb0",contabil:"#7f8c9b",neutra:"#c7ccd2",
+  e1:"#8c1d2c",e2:"#d9822b",e3:"#3f6fb0",e4:"#2e7d4f"};
+
+// =====================================================================
+// METAS DE APETITE
+// =====================================================================
+const PREMISSAS_PADRAO={LAmeta:1.2,LAlim:1.0,margem:7.8,perdaPiora:38,lgd:85,concMeta:1.0,concLim:1.2};
+let P={...PREMISSAS_PADRAO};
+const OVR={}; // ajustes manuais na calibração histórica: {chave:{meta,lim}}
+// cadastro dos indicadores: chave, nome, unidade, casas, série, inv (maior = melhor), etapa
+const IND={
+  IQS:{n:"IQS (alto + altíssimo)",u:"%",d:1,s:IQS,e:1,fonte:"cascata"},
+  ALT:{n:"Altíssimo risco (< 474)",u:"%",d:1,s:ALT,e:1,fonte:"hist"},
+  REST:{n:"Restritivo grau 4/5",u:"%",d:1,s:REST,e:1,fonte:"hist"},
+  ENDV:{n:"Endividamento (dívida ÷ renda)",u:"x",d:1,s:ENDV,e:1,fonte:"hist"},
+  COMP:{n:"Comprometimento de renda",u:"%",d:1,s:COMP,e:1,fonte:"hist"},
+  IDS12:{n:"IDS líquido 12m",u:"%",d:1,s:IDS12,e:2,fonte:"hist"},
+  IDS6:{n:"IDS líquido 6m (antecipado)",u:"%",d:1,s:IDS6,e:2,fonte:"hist"},
+  IME:{n:"IME 12m",u:"%",d:1,s:IME,e:3,fonte:"cascata"},
+  AP:{n:"Ativo problemático 12m",u:"%",d:1,s:AP,e:3,fonte:"cascata"},
+  O30:{n:"Over30 no MOB 3 (antecipado)",u:"%",d:1,s:O30,e:3,fonte:"hist"},
+  O90:{n:"Over90 no MOB 12",u:"%",d:1,s:O90,e:3,fonte:"hist"},
+  LA:{n:"LA ex post",u:"",d:2,s:LAP,e:4,inv:true,fonte:"cascata"},
+  PEEXP:{n:"PE ÷ exposição",u:"%",d:1,s:PEEXP,e:4,fonte:"hist"},
+  CONC:{n:"Concentração da PE",u:"",d:2,s:CONC,e:4,fonte:"abs"}};
+const PRINC={1:"IQS",2:"IDS12",3:"IME",4:"LA"};
+const ETAPA=["","Originação","Comportamento do Cliente","Cobrança","Resultado"];
+let M={},CAL={},DENTRO=[];
+const mediana=a=>{const s=[...a].sort((x,y)=>x-y),n=s.length;return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2;};
+function calcularMetas(){
+  const perdaMeta=P.margem/P.LAmeta, perdaLim=P.margem/P.LAlim, k=P.perdaPiora/100, lgd=P.lgd/100;
+  const imeMeta=perdaMeta/k, imeLim=perdaLim/k, apMeta=perdaMeta/lgd, apLim=perdaLim/lgd;
+  const wB=MIX24.slice(0,3),sB=wB.reduce((a,b)=>a+b,0),wR=MIX24.slice(3),sR=wR.reduce((a,b)=>a+b,0);
+  const imeBom=wB.reduce((s,x,j)=>s+x*IMEF[j],0)/sB, imeRuim=wR.reduce((s,x,j)=>s+x*IMEF[j+3],0)/sR;
+  const iqs=v=>Math.max(0,Math.min(100,(v-imeBom)/(imeRuim-imeBom)*100));
+  const casc={perdaMeta,perdaLim,k,lgd,imeMeta,imeLim,apMeta,apLim,imeBom,imeRuim,iqsMeta:iqs(imeMeta),iqsLim:iqs(imeLim)};
+  M={LA:{meta:P.LAmeta,lim:P.LAlim},IME:{meta:imeMeta,lim:imeLim},AP:{meta:apMeta,lim:apLim},IQS:{meta:casc.iqsMeta,lim:casc.iqsLim},
+     CONC:{meta:P.concMeta,lim:P.concLim}};
+  // safras dentro do apetite: IME ≤ limite
+  DENTRO=IME.map((v,i)=>v<=imeLim?i:-1).filter(i=>i>=0);
+  let base=DENTRO;
+  if(base.length<3){base=IME.map((v,i)=>[v,i]).sort((a,b)=>a[0]-b[0]).slice(0,3).map(x=>x[1]);}
+  CAL={base};
+  Object.keys(IND).filter(kk=>IND[kk].fonte==="hist").forEach(kk=>{
+    const vals=base.map(i=>IND[kk].s[i]).filter(v=>v!=null);
+    const calc={meta:mediana(vals),lim:Math.max(...vals)};CAL[kk]=calc;
+    M[kk]={meta:OVR[kk]?.meta??calc.meta,lim:OVR[kk]?.lim??calc.lim};});
+  return casc;
+}
+const farol=(k,v)=>{if(v==null||M[k]==null)return "n";const m=M[k];if(IND[k].inv)return v>=m.meta?"v":v>=m.lim?"a":"r";return v<=m.meta?"v":v<=m.lim?"a":"r";};
+const consumo=(k,v)=>v==null?null:(IND[k].inv?M[k].lim/v*100:v/M[k].lim*100);
+const val=(k,v)=>fmt(v,IND[k].d)+IND[k].u;
+
+// =====================================================================
+// INFRA DE GRÁFICOS
+// =====================================================================
+Chart.defaults.font.family='"Segoe UI",Arial,sans-serif';Chart.defaults.font.size=11.5;Chart.defaults.color="#444";
+Chart.defaults.plugins.legend.labels.boxWidth=12;
+const CH={};function mk(id,cfg){if(CH[id])CH[id].destroy();CH[id]=new Chart(document.getElementById(id),cfg);return CH[id];}
+const faixaNormal={id:"faixaNormal",beforeDraw(c,a,o){if(!o||!o.on)return;const{ctx,chartArea:{left,right},scales:{y}}=c;
+  ctx.save();ctx.fillStyle="rgba(120,120,120,0.10)";const y1=y.getPixelForValue(110),y2=y.getPixelForValue(90);ctx.fillRect(left,y1,right-left,y2-y1);
+  ctx.strokeStyle="#999";ctx.setLineDash([4,4]);ctx.beginPath();const y0=y.getPixelForValue(100);ctx.moveTo(left,y0);ctx.lineTo(right,y0);ctx.stroke();ctx.restore();}};
+const linhaRef={id:"linhaRef",afterDatasetsDraw(c,a,o){if(!o||o.valor==null)return;const{ctx,chartArea:{top,bottom,left,right}}=c;const ax=o.eixo==="x"?c.scales.x:c.scales.y;
+  const p=ax.getPixelForValue(o.valor);ctx.save();ctx.strokeStyle="#333";ctx.setLineDash([5,4]);ctx.beginPath();
+  if(o.eixo==="x"){ctx.moveTo(p,top);ctx.lineTo(p,bottom);}else{ctx.moveTo(left,p);ctx.lineTo(right,p);}ctx.stroke();
+  if(o.texto){ctx.fillStyle="#333";ctx.font="10.5px Segoe UI";ctx.fillText(o.texto,o.eixo==="x"?p+4:right-90,o.eixo==="x"?top+10:p-4);}ctx.restore();}};
+// linhas de meta (verde) e limite (vermelho) num eixo
+const apetite={id:"apetite",afterDatasetsDraw(c,a,o){if(!o||!o.chave)return;const m=M[o.chave];if(!m)return;const{ctx,chartArea:{left,right}}=c;const ax=c.scales[o.eixo||"y"];
+  [[m.meta,C.v,"meta "+fmt(m.meta,IND[o.chave].d)],[m.lim,C.r,"limite "+fmt(m.lim,IND[o.chave].d)]].forEach(([v,cor,t])=>{
+    if(v<ax.min||v>ax.max)return;const p=ax.getPixelForValue(v);ctx.save();ctx.strokeStyle=cor;ctx.lineWidth=1.6;ctx.setLineDash([6,4]);
+    ctx.beginPath();ctx.moveTo(left,p);ctx.lineTo(right,p);ctx.stroke();ctx.fillStyle=cor;ctx.font="600 10.5px Segoe UI";ctx.textAlign="right";ctx.fillText(t,right-4,p-4);ctx.restore();});}};
+const rotulos={id:"rotulos",afterDatasetsDraw(c,a,o){if(!o||!o.on)return;const{ctx}=c;ctx.save();ctx.font="600 10.5px Segoe UI";ctx.fillStyle="#333";
+  c.data.datasets.forEach((ds,di)=>{if(o.ds!=null&&o.ds!==di)return;c.getDatasetMeta(di).data.forEach((el,i)=>{const t=o.texto?o.texto(i,di):ds.data[i];if(t==null)return;
+    const p=el.tooltipPosition();ctx.textAlign=o.h?"left":"center";ctx.fillText(t,o.h?p.x+4:p.x,o.h?p.y+4:p.y-5);});});ctx.restore();}};
+function cascata(id,rot,v,cores,dec){
+  let acc=v[0];const d=[[0,v[0]]];for(let i=1;i<v.length-1;i++){const ini=acc;acc+=v[i];d.push([ini,acc]);}d.push([0,v[v.length-1]]);
+  const tx=i=>(i>0&&i<v.length-1&&v[i]>0?"+":"")+fmt(v[i],dec);
+  return mk(id,{type:"bar",plugins:[rotulos],data:{labels:rot,datasets:[{data:d,backgroundColor:cores,borderRadius:2}]},
+    options:{indexAxis:"y",plugins:{legend:{display:false},rotulos:{on:true,h:true,texto:tx},tooltip:{callbacks:{label:c=>tx(c.dataIndex)}}},scales:{x:{beginAtZero:true,grace:"12%"}}}});
+}
+
+// =====================================================================
+// NAVEGAÇÃO
+// =====================================================================
+const ABAS=["0 · Resumo","1 · Ponte do mês","2 · Safras","3 · Perfis","4 · Estratégia e preço","5 · Produto","⚙ Metas de apetite"];
+const nav=document.getElementById("nav");
+ABAS.forEach((t,i)=>{const b=document.createElement("button");b.textContent=t;if(i===6)b.className="cfg";b.onclick=()=>abrir(i);nav.appendChild(b);});
+function abrir(i){document.querySelectorAll(".aba").forEach((s,j)=>s.classList.toggle("ativa",i===j));
+  nav.querySelectorAll("button").forEach((b,j)=>b.classList.toggle("ativa",i===j));window.scrollTo(0,0);}
+
+// =====================================================================
+// LEITURA AUTOMÁTICA
+// =====================================================================
+const LISTA=[["IQS",1,1],["ALT",1],["REST",1],["ENDV",1],["COMP",1],["IDS12",2,1],["IDS6",2],["IME",3,1],["AP",3],["O30",3],["O90",3],["LA",4,1],["PEEXP",4],["CONC",4]];
+function indicadores(i){return LISTA.map(([k,e,p])=>{const v=IND[k].s[i];return {k,e,p:!!p,n:IND[k].n,v,f:farol(k,v),c:consumo(k,v)};});}
+function leitura(i){
+  const ind=indicadores(i),pr=e=>ind.find(x=>x.e===e&&x.p);
+  const f=[1,2,3,4].map(e=>pr(e).f);
+  let nasce=[1,2,3,4].find(e=>pr(e).f==="r")||[1,2,3,4].find(e=>pr(e).f==="a");
+  const causas=e=>ind.filter(x=>x.e===e&&!x.p&&x.f!=="v").sort((a,b)=>b.c-a.c).slice(0,2);
+  const ml=k=>`meta ${val(k,M[k].meta)}, limite ${val(k,M[k].lim)}`;
+  const desc=x=>`${x.n.toLowerCase()} ${val(x.k,x.v)}`;
+  let t=[],curto=[];
+  const o=pr(1),cs1=causas(1);
+  if(o.f!=="v"){t.push(`<b>Originação ${o.f==="r"?"fora do apetite":"acima da meta"}</b>: IQS ${val("IQS",o.v)} (${ml("IQS")})${cs1.length?"; puxado por "+cs1.map(desc).join(" e "):""}.`);
+    curto.push((o.f==="r"?"originação fora do apetite":"originação acima da meta")+(cs1.length?" ("+cs1.map(c=>c.n.split(" (")[0].toLowerCase()).join(", ")+")":""));}
+  else t.push(`<b>Originação</b> dentro da meta (IQS ${val("IQS",o.v)}).`);
+  const b=pr(2);
+  if(b.f!=="v"){t.push(`<b>Cliente piorou no mercado</b>: IDS 12m ${val("IDS12",b.v)} (${ml("IDS12")}).`);curto.push("cliente piorou no mercado");}
+  else t.push(`<b>Cliente</b> estável no mercado (IDS 12m ${val("IDS12",b.v)}).`);
+  const c=pr(3),cs3=causas(3);
+  if(c.f==="r"){t.push(`<b>Cobrança fora do apetite</b>: IME ${val("IME",c.v)} (${ml("IME")})${cs3.length?"; "+cs3.map(desc).join(", "):""}.`);curto.push("IME fora do apetite");}
+  else if(c.f==="a"){t.push(`<b>Cobrança conteve parcialmente</b>: IME ${val("IME",c.v)} (${ml("IME")}).`);curto.push("IME acima da meta");}
+  else {t.push(`<b>Cobrança conteve</b>: IME ${val("IME",c.v)}.`);curto.push("cobrança conteve");}
+  const d=pr(4);
+  if(d.f==="r"){t.push(`<b>Preço não cobriu</b> o risco: LA ex post ${val("LA",d.v)} (limite ${val("LA",M.LA.lim)}).`);curto.push("preço não cobriu");}
+  else if(d.f==="a"){t.push(`<b>Margem abaixo da meta</b>: LA ex post ${val("LA",d.v)} (meta ${val("LA",M.LA.meta)}).`);curto.push("margem abaixo da meta");}
+  else {t.push(`<b>Margem cobre</b> a perda (LA ex post ${val("LA",d.v)}).`);curto.push("margem cobre");}
+  let acao="Dentro do apetite: manter política e preço.";
+  if(nasce===1) acao="Rever corte de "+(cs1.length?cs1.map(c=>c.n.split(" (")[0].toLowerCase()).join(" e "):"perfil")+(d.f==="r"?" e reprecificar as faixas com LA abaixo do limite.":".");
+  else if(nasce===2) acao="Cobrança preventiva para clientes que pioraram no mercado e seguem em dia.";
+  else if(nasce===3) acao="Rever régua de cobrança e renegociação.";
+  else if(nasce===4) acao="Reprecificar: risco dentro do apetite, mas a margem não cobre a perda.";
+  return {f,nasce,texto:t,curto:(nasce?"Saiu do apetite em "+ETAPA[nasce].toLowerCase()+": ":"Dentro do apetite: ")+curto.join("; "),acao};
+}
+const foraApetite=i=>[1,2,3,4].some(e=>farol(PRINC[e],IND[PRINC[e]].s[i])==="r");
+
+// =====================================================================
+// MODELO DE CÉLULAS (faixa × comprometimento × restritivo)
+// =====================================================================
+const SH=[25.6,22.8,21.7,18.4,11.4];
+const CBASE=[15,25,25,15,12,8],CMULT=[0.8,0.9,1.0,1.15,1.4,1.9],RS=[0.06,0.09,0.14,0.18,0.26],MARG=[6.3,7.6,9.1,10.6,12.1];
+const CELLS=[];
+for(let i=0;i<5;i++){const w=CBASE.map((b,j)=>b*(1+0.08*i*(j>=3?1:0))),ws=w.reduce((a,b)=>a+b,0);const tmp=[];let num=0,den=0;
+  for(let j=0;j<6;j++)for(let r=0;r<2;r++){const sh=SH[i]/100*w[j]/ws*(r?RS[i]:1-RS[i]),raw=CMULT[j]*(r?1.5:1);tmp.push({i,j,r,sh,raw});num+=sh*raw;den+=sh;}
+  const k=APF[i]/(num/den);tmp.forEach(c=>{c.ap=c.raw*k;c.ime=c.ap*IMEF[i]/APF[i];c.m=MARG[i];CELLS.push(c);});}
+function simular(p){const fx=[0,1,2,3,4].map(()=>({v0:0,v1:0,m0:0,m1:0,p0:0,p1:0,i0:0,i1:0}));
+  CELLS.forEach(c=>{const F=fx[c.i];F.v0+=c.sh;F.m0+=c.sh*c.m;F.p0+=c.sh*c.ap;F.i0+=c.sh*c.ime;
+    const ok=c.i<p.esc&&c.j<p.comp&&!(c.r&&(p.rest===2||(p.rest===1&&c.i>=3)));if(!ok)return;
+    let v=c.sh,m=c.m,ap=c.ap,im=c.ime;if(c.i>=3&&p.taxa>0){m+=p.taxa*0.35;v*=Math.max(0,1-0.015*p.taxa);ap*=1+0.004*p.taxa;im*=1+0.004*p.taxa;}
+    F.v1+=v;F.m1+=v*m;F.p1+=v*ap;F.i1+=v*im;});
+  const T=k=>fx.reduce((s,f)=>s+f[k],0);return {fx,v0:T("v0"),v1:T("v1"),m0:T("m0"),m1:T("m1"),p0:T("p0"),p1:T("p1"),i0:T("i0"),i1:T("i1")};}
+const BASE=simular({esc:5,comp:6,rest:0,taxa:0});
+const LAfx=BASE.fx.map(f=>f.m0/f.p0),APfx=BASE.fx.map(f=>f.p0/f.v0),IMEfx=BASE.fx.map(f=>f.i0/f.v0);
+const acao=la=>la>=M.LA.meta?["Crescer",C.v]:la>=M.LA.lim?["Manter",C.azul]:la>=M.LA.lim-0.2?["Reprecificar",C.a]:["Restringir",C.r];
+
+// =====================================================================
+// ABA 6 · METAS DE APETITE (formulário)
+// =====================================================================
+const PREM=[["LAmeta","LA ex post mínimo · meta","Decisão do comitê","",0.05],["LAlim","LA ex post mínimo · limite","Decisão do comitê","",0.05],
+  ["margem","Margem média do produto","% do valor liberado, vida do contrato","%",0.1],["perdaPiora","Perda média de um contrato que piorou","% do valor; converte perda em IME","%",1],
+  ["lgd","Severidade da perda (LGD)","%; converte perda em ativo problemático","%",1],["concMeta","Concentração da PE · meta","absoluta","",0.05],["concLim","Concentração da PE · limite","absoluta","",0.05]];
+function montarPremissas(){document.getElementById("tPremissas").innerHTML="<tr><th class='esq'>Premissa</th><th class='esq'>Uso</th><th>Valor</th></tr>"+
+  PREM.map(p=>`<tr><td class="esq"><b>${p[1]}</b></td><td class="esq" style="color:#666">${p[2]}</td><td><input type="number" step="${p[4]}" id="pr_${p[0]}" value="${P[p[0]]}"> ${p[3]}</td></tr>`).join("");
+  PREM.forEach(p=>document.getElementById("pr_"+p[0]).addEventListener("change",e=>{const v=parseFloat(e.target.value);if(!isNaN(v)){P[p[0]]=v;renderTudo();}}));}
+function renderApetite(casc){
+  const c=casc;
+  document.getElementById("tCascata").innerHTML=`<tr><th class="esq">Passo</th><th class="esq">Conta (meta · limite)</th><th>Meta</th><th>Limite</th></tr>
+  <tr><td class="esq">1. Resultado: LA ex post</td><td class="conta">decisão do comitê</td><td>≥ ${fmt(P.LAmeta,2)}</td><td>≥ ${fmt(P.LAlim,2)}</td></tr>
+  <tr><td class="esq">2. Perda máxima da safra</td><td class="conta">${fmt(P.margem)} ÷ ${fmt(P.LAmeta,2)} · ${fmt(P.margem)} ÷ ${fmt(P.LAlim,2)}</td><td>${fmt(c.perdaMeta)}%</td><td>${fmt(c.perdaLim)}%</td></tr>
+  <tr><td class="esq">3. Cobrança: IME 12m</td><td class="conta">${fmt(c.perdaMeta)} ÷ ${fmt(c.k,2)} · ${fmt(c.perdaLim)} ÷ ${fmt(c.k,2)}</td><td><b>${fmt(c.imeMeta)}%</b></td><td><b>${fmt(c.imeLim)}%</b></td></tr>
+  <tr><td class="esq">3b. Apoio: ativo problemático 12m</td><td class="conta">${fmt(c.perdaMeta)} ÷ ${fmt(c.lgd,2)} · ${fmt(c.perdaLim)} ÷ ${fmt(c.lgd,2)}</td><td>${fmt(c.apMeta)}%</td><td>${fmt(c.apLim)}%</td></tr>
+  <tr><td class="esq">4. Originação: IQS máximo</td><td class="conta">IME = ${fmt(c.imeBom)} + ${fmt(c.imeRuim-c.imeBom)} × IQS</td><td><b>${fmt(c.iqsMeta)}%</b></td><td><b>${fmt(c.iqsLim)}%</b></td></tr>`;
+  document.getElementById("nCascata").innerHTML=`Passo 4: com o mix de 2024, o IME das faixas boas (baixíssimo, baixo, médio) é ${fmt(c.imeBom)}% e o das faixas ruins (alto, altíssimo) é ${fmt(c.imeRuim)}%.
+   Para o IME ficar no limite: ${fmt(c.imeLim)} = ${fmt(c.imeBom)} + ${fmt(c.imeRuim-c.imeBom)} × IQS → IQS = ${fmt(c.iqsLim)}%.`;
+  const base=CAL.base.map(i=>S[i]).join(", ");
+  document.getElementById("subCalib").innerHTML=`base de calibração: safras com IME dentro do limite (${fmt(M.IME.lim)}%) → <b>${base||"nenhuma"}</b>${DENTRO.length<3?" (menos de 3 safras dentro do limite: usadas as 3 de menor IME)":""} · meta = mediana · limite = maior valor`;
+  const hist=Object.keys(IND).filter(k=>IND[k].fonte==="hist");
+  document.getElementById("tCalib").innerHTML=`<tr><th class="esq">Etapa</th><th class="esq">Indicador</th><th>Valores na base</th><th>Meta calculada</th><th>Limite calculado</th><th>Meta usada</th><th>Limite usado</th></tr>`+
+    hist.map(k=>{const vals=CAL.base.map(i=>IND[k].s[i]).filter(v=>v!=null).map(v=>fmt(v,IND[k].d)).join(" · ");
+      return `<tr><td class="esq">${ETAPA[IND[k].e]}</td><td class="esq">${IND[k].n}</td><td style="font-size:11.5px;color:#555">${vals}</td><td>${val(k,CAL[k].meta)}</td><td>${val(k,CAL[k].lim)}</td>
+      <td><input type="number" step="0.1" data-k="${k}" data-t="meta" value="${fmt(M[k].meta,2).replace(",",".")}" class="${OVR[k]?.meta!=null?"alterado":""}"></td>
+      <td><input type="number" step="0.1" data-k="${k}" data-t="lim" value="${fmt(M[k].lim,2).replace(",",".")}" class="${OVR[k]?.lim!=null?"alterado":""}"></td></tr>`;}).join("");
+  document.querySelectorAll("#tCalib input").forEach(inp=>inp.addEventListener("change",e=>{const k=e.target.dataset.k,t=e.target.dataset.t,v=parseFloat(e.target.value);
+    if(isNaN(v))return;OVR[k]=OVR[k]||{};OVR[k][t]=v;renderTudo();}));
+  // régua
+  const cont=[1,2,3,4].map(e=>{const k=PRINC[e];let v=0,a=0,r=0;for(let i=0;i<NM;i++){const f=farol(k,IND[k].s[i]);if(f==="v")v++;else if(f==="a")a++;else r++;}return [v,a,r];});
+  mk("cRegua",{type:"bar",data:{labels:["Originação","Comportamento","Cobrança","Resultado"],datasets:[
+    {label:"Dentro da meta",data:cont.map(x=>x[0]),backgroundColor:C.v},{label:"Entre meta e limite",data:cont.map(x=>x[1]),backgroundColor:C.a},{label:"Fora do apetite",data:cont.map(x=>x[2]),backgroundColor:C.r}]},
+    options:{indexAxis:"y",scales:{x:{stacked:true,max:NM,title:{display:true,text:"nº de safras maduras"}},y:{stacked:true}}}});
+  document.getElementById("tConsolidado").innerHTML=`<tr><th class="esq">Etapa</th><th class="esq">Indicador</th><th>Meta</th><th>Limite</th><th>Origem</th></tr>`+
+    LISTA.map(([k,e,p])=>`<tr><td class="esq">${ETAPA[e]}</td><td class="esq">${p?"<b>"+IND[k].n+"</b>":IND[k].n}</td><td>${IND[k].inv?"≥ ":"≤ "}${val(k,M[k].meta)}</td><td>${IND[k].inv?"≥ ":"≤ "}${val(k,M[k].lim)}</td>
+    <td>${IND[k].fonte==="cascata"?"cascata do LA":IND[k].fonte==="abs"?"absoluto":OVR[k]?"manual":"histórico"}</td></tr>`).join("");
+}
+document.getElementById("btnPadrao").onclick=()=>{P={...PREMISSAS_PADRAO};Object.keys(OVR).forEach(k=>delete OVR[k]);montarPremissas();renderTudo();};
+
+// =====================================================================
+// RENDER DAS ABAS DEPENDENTES DO APETITE
+// =====================================================================
+function renderResumo(){
+  const nFora=[...Array(NM).keys()].filter(foraApetite).length, nLA=LAP.filter(v=>v<M.LA.lim).length;
+  let desde=null;for(let i=IQS.length-1;i>=0&&farol("IQS",IQS[i])!=="r";i--)desde=i;
+  const fimIQS=desde==null?"IQS ainda acima do limite":(farol("IQS",IQS[IQS.length-1])==="v"?"IQS dentro da meta":"IQS abaixo do limite")+" desde "+S[desde];
+  document.getElementById("manchete").textContent=`${nFora} de ${NM} safras maduras fora do apetite. As safras de jul/25 a mar/26 entraram com mais altíssimo risco e restritivo; o IME passou do limite e o preço não cobriu (LA 0,93). ${fimIQS}.`;
+  document.getElementById("chips").innerHTML=[["bom","✔ IQS de out/26 dentro do limite ("+fmt(IQS[21])+"%)"],["bom","✔ Baixíssimo e baixo: LA acima da meta"],["bom","✔ Estágio 2 estável desde mai/25"],
+    ["ruim",`✖ LA abaixo do limite em ${nLA} de ${NM} safras`],["ruim",`✖ Restritivo 4/5 em 16,5% (limite ${fmt(M.REST.lim)}%)`],["ruim","✖ Saída boa do over90: só 10%"]].map(c=>`<span class="chip ${c[0]}">${c[1]}</span>`).join("");
+  const KP=[{n:"Saldo",v:"R$ 19,3 bi",d:"▼ 0,5% no mês",c:C.cinza,s:[20.4,20.3,20.1,20.2,20.0,19.9,19.8,19.7,19.6,19.5,19.4,19.3]},
+    {n:"Taxa over90",v:"6,6%",d:"▲ 2,4 p.p. em 6 meses",c:C.r,s:[6.1,6.9,5.9,6.7,7.4,4.2,5.2,6.2,7.1,8.0,7.5,6.6]},
+    {n:"Estágio 2 + 3",v:"19,9%",d:"▲ 2,1 p.p. em 12 meses",c:C.r,s:[17.8,18.0,18.3,18.4,18.6,18.9,19.0,19.2,19.4,19.6,19.8,19.9]},
+    {n:"Custo de risco (a.a.)",v:"9,8%",d:"▲ 0,9 p.p. em 12 meses",c:C.r,s:[8.9,9.0,9.1,9.2,9.3,9.4,9.4,9.5,9.6,9.7,9.7,9.8]},
+    {n:"LA ex post (carteira)",v:"0,93",d:`● abaixo do limite (${fmt(M.LA.lim,2)})`,c:C.r,s:[0.98,0.97,0.96,0.95,0.95,0.94,0.94,0.93,0.92,0.93,0.93,0.93]},
+    {n:"Safras fora do apetite",v:`${nFora} de ${NM}`,d:"safras maduras",c:nFora>3?C.r:C.a,s:[...Array(NM).keys()].map(i=>[...Array(i+1).keys()].filter(foraApetite).length)}];
+  document.getElementById("kpis").innerHTML=KP.map((k,i)=>`<div class="card kpi"><div class="rot">${k.n}</div><div class="val">${k.v}</div><div class="var" style="color:${k.c}">${k.d}</div><canvas id="sp${i}"></canvas></div>`).join("");
+  KP.forEach((k,i)=>{const ch=new Chart(document.getElementById("sp"+i),{type:"line",data:{labels:k.s.map((_,j)=>j),datasets:[{data:k.s,borderColor:k.c,borderWidth:2,pointRadius:0,fill:true,backgroundColor:k.c+"22",tension:.3}]},
+    options:{maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{enabled:false}},scales:{x:{display:false},y:{display:false}}}});if(CH["sp"+i])CH["sp"+i].destroy();CH["sp"+i]=ch;});
+  const ult=[7,8,9],m=a=>ult.reduce((s,i)=>s+a[i],0)/3;
+  document.getElementById("cicloResumo").innerHTML=[1,2,3,4].map((e,j)=>{const k=PRINC[e],v=m(IND[k].s),f=farol(k,v);
+    return (j?'<div class="seta">➜</div>':'')+`<div class="etapa" style="background:${C[f]}"><div class="n">${ETAPA[e]}</div><div class="v">${val(k,v)}</div><div class="d">${IND[k].n} · ${fmt(consumo(k,v),0)}% do limite<br>meta ${val(k,M[k].meta)} · limite ${val(k,M[k].lim)}</div></div>`;}).join("");
+  let h="<tr><th></th>"+S.map(s=>`<th>${s.replace("/","<br>")}</th>`).join("")+"</tr>";
+  const linha=(nome,fn)=>{h+=`<tr><th style="text-align:right;white-space:nowrap;padding-right:6px">${nome}</th>`+S.map((_,i)=>{const r=fn(i);if(!r||r.v==null)return `<td style="background:${C.n}"></td>`;
+    return `<td class="${r.ant?"ant":""}" style="background:${C[farol(r.k,r.v)]}" title="${IND[r.k].n}: ${val(r.k,r.v)}">${fmt(consumo(r.k,r.v),0)}</td>`;}).join("")+"</tr>";};
+  linha("Originação",i=>({k:"IQS",v:IQS[i]}));
+  linha("Comportamento",i=>i<NM?{k:"IDS12",v:IDS12[i]}:i<IDS6.length?{k:"IDS6",v:IDS6[i],ant:true}:null);
+  linha("Cobrança",i=>i<NM?{k:"IME",v:IME[i]}:i<O30.length?{k:"O30",v:O30[i],ant:true}:null);
+  linha("Resultado",i=>i<NM?{k:"LA",v:LAP[i]}:null);
+  document.getElementById("mapaFarois").innerHTML=h;
+  mk("cResumoFaixa",{type:"bar",plugins:[rotulos,{id:"l2",afterDatasetsDraw(c){const{ctx,chartArea:{top,bottom}}=c;[[M.LA.meta,C.v],[M.LA.lim,C.r]].forEach(([v,cor])=>{const p=c.scales.x.getPixelForValue(v);ctx.save();ctx.strokeStyle=cor;ctx.setLineDash([6,4]);ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(p,top);ctx.lineTo(p,bottom);ctx.stroke();ctx.restore();});}}],
+    data:{labels:FXc,datasets:[{data:LAfx,backgroundColor:LAfx.map(l=>acao(l)[1])}]},
+    options:{indexAxis:"y",plugins:{legend:{display:false},rotulos:{on:true,h:true,texto:i=>fmt(LAfx[i],2)+" · "+acao(LAfx[i])[0]}},scales:{x:{min:0,max:2.2,title:{display:true,text:"LA ex post"}}}}});
+}
+function renderSafras(){
+  let h=`<tr><th class="esq">Safra</th><th>Originação<br><small>IQS</small></th><th>Comportamento<br><small>IDS 12m</small></th><th>Cobrança<br><small>IME 12m</small></th><th>Resultado<br><small>LA ex post</small></th><th class="esq">Leitura</th></tr>`;
+  h+=`<tr style="color:#666;font-size:11.5px"><td class="esq">meta · limite</td>${[1,2,3,4].map(e=>{const k=PRINC[e];return `<td>${val(k,M[k].meta)} · ${val(k,M[k].lim)}</td>`;}).join("")}<td></td></tr>`;
+  for(let i=0;i<NM;i++){const L=leitura(i);h+=`<tr><td class="esq"><b>${S[i]}</b></td>${[1,2,3,4].map((e,j)=>{const k=PRINC[e];return `<td><span class="f f${L.f[j]}"></span> ${val(k,IND[k].s[i])}</td>`;}).join("")}<td class="esq">${L.curto}</td></tr>`;}
+  document.getElementById("tVisao").innerHTML=h;
+  mk("cProducao",{plugins:[apetite],data:{labels:S,datasets:[...FXc.map((n,k)=>({type:"bar",label:n,data:PROD.map((p,i)=>p*MIX[i][k]/100),backgroundColor:CORFX[k],stack:"s",yAxisID:"y",order:2})),
+    {type:"line",label:"IQS (%)",data:IQS,borderColor:"#111",borderWidth:2,yAxisID:"y1",order:1,pointRadius:3,pointBackgroundColor:IQS.map(v=>C[farol("IQS",v)])}]},
+    options:{plugins:{apetite:{chave:"IQS",eixo:"y1"}},scales:{x:{stacked:true},y:{stacked:true,title:{display:true,text:"R$ mi"}},y1:{position:"right",grid:{drawOnChartArea:false},min:0,max:55,title:{display:true,text:"IQS %"}}}}});
+  mk("cFunil",{type:"line",data:{labels:S,datasets:[{label:"Aprovação (%)",data:APROV,borderColor:"#1f2f4a"},{label:"Contratação (%)",data:CONTR,borderColor:C.azul},
+    {label:"Contratação ÷ aprovação (%)",data:CONTR.map((c,i)=>c/APROV[i]*100),borderColor:C.vinho,borderDash:[5,4]}]},options:{scales:{y:{beginAtZero:true}}}});
+  mk("cIDS",{type:"line",plugins:[apetite],data:{labels:S,datasets:[{label:"IDS 6m",data:IDS6,borderColor:C.e2},{label:"IDS 9m",data:IDS9,borderColor:"#1f2f4a"},
+    {label:"IDS 12m",data:IDS12,borderColor:C.vinho,borderWidth:2.5,pointRadius:4,pointBackgroundColor:IDS12.map(v=>C[farol("IDS12",v)])}]},
+    options:{plugins:{apetite:{chave:"IDS12"}},scales:{y:{min:0,max:15,title:{display:true,text:"% líquido"}}}}});
+  mk("cIME",{plugins:[apetite],data:{labels:S.slice(0,NM),datasets:[
+    {type:"bar",label:"Estágio 2",data:IMEc.map(x=>x.e2),backgroundColor:"#f0b27a",stack:"i"},{type:"bar",label:"Estágio 3",data:IMEc.map(x=>x.e3),backgroundColor:"#d9822b",stack:"i"},
+    {type:"bar",label:"Renegociação",data:IMEc.map(x=>x.rn),backgroundColor:"#c9a227",stack:"i"},{type:"bar",label:"WO",data:IMEc.map(x=>x.wo),backgroundColor:C.vinho,stack:"i"},
+    {type:"line",label:"Ativo problemático 12m (apoio)",data:AP,borderColor:"#111",borderDash:[4,3],pointRadius:2}]},
+    options:{plugins:{apetite:{chave:"IME"},tooltip:{callbacks:{footer:it=>"IME total: "+fmt(IME[it[0].dataIndex])+"%"}}},scales:{x:{stacked:true},y:{stacked:true,min:0,max:30,title:{display:true,text:"% dos contratos de M0"}}}}});
+  mk("cIMEaberto",{type:"bar",data:{labels:S.slice(0,NM),datasets:[{label:"Piorou (IME)",data:IME,backgroundColor:C.r},{label:"Manteve (estágio 1)",data:IME.map((v,i)=>100-v-QUIT[i]),backgroundColor:"#c9d0e6"},
+    {label:"Melhorou (quitou)",data:QUIT,backgroundColor:C.v}]},options:{scales:{x:{stacked:true},y:{stacked:true,max:100}}}});
+  mk("cOver",{type:"line",data:{labels:S,datasets:[{label:"Over30 no MOB 3",data:O30,borderColor:"#d48aa0"},{label:"Over60 no MOB 6",data:O60,borderColor:"#b0456a"},{label:"Over90 no MOB 12",data:O90,borderColor:C.vinho}]},
+    options:{scales:{y:{beginAtZero:true,title:{display:true,text:"%"}}}}});
+  mk("cLA",{plugins:[apetite],data:{labels:S.slice(0,NM),datasets:[{type:"bar",label:"LA ex ante",data:LAA,backgroundColor:"#c9d0e6"},{type:"bar",label:"LA ex post",data:LAP,backgroundColor:LAP.map(v=>C[farol("LA",v)])}]},
+    options:{plugins:{apetite:{chave:"LA"}},scales:{y:{min:0,max:1.8}}}});
+  mk("cConc",{plugins:[apetite],data:{labels:S,datasets:[{type:"bar",label:"% da PE do produto",data:PESH,backgroundColor:PESH.map((_,i)=>i>=1&&i<=14?C.vinho:"#c9d0e6"),yAxisID:"y"},
+    {type:"line",label:"Concentração",data:CONC,borderColor:"#111",yAxisID:"y1"}]},
+    options:{plugins:{apetite:{chave:"CONC",eixo:"y1"}},scales:{y:{beginAtZero:true,title:{display:true,text:"% da PE"}},y1:{position:"right",grid:{drawOnChartArea:false},min:0,max:2,title:{display:true,text:"concentração"}}}}});
+}
+const PERF=[["ALT","#8c1d2c"],["REST","#d9822b"],["IQS","#1f2f4a"],["ENDV","#7d5ba6"],["COMP","#2e9e8f"]];
+function renderPerfis(){
+  mk("cPerfil",{type:"line",plugins:[faixaNormal],data:{labels:S,datasets:PERF.map(([k,cor])=>({label:IND[k].n,data:IND[k].s.map(v=>v/REF24[k]*100),borderColor:cor,borderWidth:2.2,pointRadius:2,tension:.2}))},
+    options:{plugins:{faixaNormal:{on:true},tooltip:{callbacks:{label:c=>{const k=PERF[c.datasetIndex][0];return `${IND[k].n}: ${fmt(c.raw,0)} (valor ${val(k,IND[k].s[c.dataIndex])})`;}}}},
+      scales:{y:{min:60,max:200,title:{display:true,text:"índice (100 = média de 2024)"}}}}});
+  tabPerfil();decomp();
+}
+const sP=document.getElementById("sPerfil");S.forEach((s,i)=>{const o=document.createElement("option");o.value=i;o.textContent=s;sP.appendChild(o);});sP.value=8;
+function tabPerfil(){const i=+sP.value;let h="<tr><th class='esq'>Característica</th><th>Média 2024</th><th>Safra</th><th>Índice</th><th>Meta</th><th>Limite</th><th>Farol</th></tr>";
+  PERF.forEach(([k,cor])=>{const v=IND[k].s[i];h+=`<tr><td class="esq"><span class="f" style="background:${cor}"></span> ${IND[k].n}</td><td>${val(k,REF24[k])}</td><td><b>${val(k,v)}</b></td><td>${fmt(v/REF24[k]*100,0)}</td><td>${val(k,M[k].meta)}</td><td>${val(k,M[k].lim)}</td><td><span class="f f${farol(k,v)}"></span></td></tr>`;});
+  document.getElementById("tPerfil").innerHTML=h;}
+sP.onchange=tabPerfil;
+["sDe","sPara"].forEach((id,k)=>{const el=document.getElementById(id);S.slice(0,NM).forEach((s,i)=>{const o=document.createElement("option");o.value=i;o.textContent=s;el.appendChild(o);});el.value=k?8:0;el.onchange=decomp;});
+function decomp(){const a=+document.getElementById("sDe").value,b=+document.getElementById("sPara").value;
+  const iA=IME[a],iB=IME[b],iX=mixRisco(MIX[b],IMEF,FAT[a]),mixE=iX-iA,riscoE=iB-iX,tot=iB-iA;
+  let h=`<tr><th class="esq">Faixa</th><th>Mix ${S[a]}</th><th>Mix ${S[b]}</th><th>IME ${S[a]}</th><th>IME ${S[b]}</th></tr>`;
+  FXc.forEach((n,k)=>{h+=`<tr><td class="esq">${n}</td><td>${fmt(MIX[a][k])}%</td><td>${fmt(MIX[b][k])}%</td><td>${fmt(IMEF[k]*FAT[a])}%</td><td>${fmt(IMEF[k]*FAT[b])}%</td></tr>`;});
+  h+=`<tr><td class="esq"><b>Safra</b></td><td colspan="2"></td><td><b>${fmt(iA,2)}%</b></td><td><b>${fmt(iB,2)}%</b></td></tr>
+  <tr><td class="esq">Mix ${S[b]} com risco ${S[a]}</td><td colspan="3"></td><td>${fmt(iX,2)}%</td></tr>
+  <tr><td class="esq"><b>Efeito mix (quem entrou)</b></td><td colspan="3" style="text-align:right">${fmt(iX,2)} − ${fmt(iA,2)}</td><td><b>${mixE>=0?"+":""}${fmt(mixE,2)} p.p.</b></td></tr>
+  <tr><td class="esq"><b>Efeito risco (dentro da faixa)</b></td><td colspan="3" style="text-align:right">${fmt(iB,2)} − ${fmt(iX,2)}</td><td><b>${riscoE>=0?"+":""}${fmt(riscoE,2)} p.p.</b></td></tr>`;
+  document.getElementById("tDecomp").innerHTML=h;
+  document.getElementById("nDecomp").innerHTML=Math.abs(tot)<0.05?"Sem variação relevante.":`Da variação de ${fmt(tot,2)} p.p. no IME, <b>${fmt(100*mixE/tot,0)}%</b> vem de quem entrou (política) e ${fmt(100*riscoE/tot,0)}% do risco dentro de cada faixa (mercado).`;}
+mk("cRiscoCarac",{type:"line",data:{labels:S.slice(0,NM),datasets:[
+  {label:"Com restritivo 4/5",data:[40.1,39.6,40.7,41.6,42.7,42.0,41.8,42.2,44.2,43.6],borderColor:"#d9822b"},{label:"Sem restritivo",data:[17.4,17.2,17.2,17.6,18.5,18.0,18.3,18.0,18.9,18.5],borderColor:"#f0c08a"},
+  {label:"Comprometimento > 30%",data:[36.3,37.0,36.5,37.4,38.7,37.8,37.4,37.6,39.4,38.7],borderColor:"#2e9e8f"},{label:"Altíssimo risco",data:[44,44,44,45.3,46.2,45.3,44,44,45.8,44.9],borderColor:"#8c1d2c"}]},
+  options:{scales:{y:{beginAtZero:true,title:{display:true,text:"IME 12m %"}}}}});
+
+const sI=document.getElementById("sImpressao");S.slice(0,NM).forEach((s,i)=>{const o=document.createElement("option");o.value=i;o.textContent=s;sI.appendChild(o);});sI.value=8;
+function impressao(){const i=+sI.value,ind=indicadores(i).filter(x=>x.v!=null);
+  mk("cImpressao",{type:"bar",plugins:[linhaRef,rotulos],data:{labels:ind.map(x=>(x.p?"● ":"")+ETAPA[x.e].split(" ")[0]+" · "+x.n),
+    datasets:[{data:ind.map(x=>x.c),backgroundColor:ind.map(x=>C[x.f]+(x.p?"":"bb")),borderColor:ind.map(x=>x.p?"#111":"transparent"),borderWidth:ind.map(x=>x.p?1.5:0),borderRadius:2}]},
+    options:{indexAxis:"y",plugins:{legend:{display:false},linhaRef:{valor:100,eixo:"x",texto:"limite"},rotulos:{on:true,h:true,texto:k=>fmt(ind[k].c,0)+"% · "+val(ind[k].k,ind[k].v)},
+      tooltip:{callbacks:{label:c=>{const x=ind[c.dataIndex];return `${x.n}: ${val(x.k,x.v)} · meta ${val(x.k,M[x.k].meta)} · limite ${val(x.k,M[x.k].lim)}`;}}}},
+      scales:{x:{min:0,max:180,title:{display:true,text:"consumo do limite de apetite (%) · 100 = no limite"}},y:{ticks:{font:{size:11}}}}}});
+  const L=leitura(i),nomes=["Originação","Comportamento","Cobrança","Resultado"];
+  document.getElementById("leitura").innerHTML=`<div class="padrao">${L.f.map((f,k)=>`<span style="background:${C[f]}">${nomes[k]}</span>`).join("")}</div>
+    <div><b>Onde saiu do apetite:</b> ${L.nasce?ETAPA[L.nasce]:"nenhuma etapa"}</div><ul style="padding-left:18px;margin:8px 0">${L.texto.map(t=>`<li>${t}</li>`).join("")}</ul><div class="acao">→ ${L.acao}</div>`;}
+sI.onchange=impressao;
+
+const TAXAM=[46.5,51.2,55.6,60.9,73.0],PEX=[3.1,4.1,6.0,9.2,24.8],CONVA=[38,36,34,33,31],CONVB=[24,26,28,30,32],PMIN=[22,25,29,38,55];
+const TAXAB=["0–20%","20–29%","29–38%","38–44%","44–52%","52–58%","58–65%","65–75%","75–105%","≥ 105%"],TAXAMID=[10,24.5,33.5,41,48,55,61.5,70,90,115];
+const ET=[[13.3,13,13.9,9.8,15.2,9.5,8,7.2,6.9,3],[11.3,11.4,12.3,9.3,13.5,9.6,9,8.6,9.6,5.3],[9.4,10.3,10.7,8.7,12.4,9.7,9.6,10,11.8,7.5],[7.8,9.2,9,8,11,9.3,9.7,10.9,14.5,10.7],[6.3,9.1,7.4,6.7,8.3,7.2,8,11.1,17.1,19]];
+const ABX=ET.map((r,i)=>r.reduce((s,v,j)=>s+(TAXAMID[j]<PMIN[i]?v:0),0));
+function renderEstrategia(){
+  impressao();
+  document.getElementById("regraAcao").innerHTML=`ação pela régua de apetite: crescer se LA ≥ ${fmt(M.LA.meta,2)} (meta) · manter se LA ≥ ${fmt(M.LA.lim,2)} (limite) · reprecificar se LA ≥ ${fmt(M.LA.lim-0.2,2)} · restringir abaixo · IME com farol contra meta ${fmt(M.IME.meta)}% e limite ${fmt(M.IME.lim)}%`;
+  let h=`<tr><th class="esq">Faixa de escore</th><th>% da produção</th><th>Taxa média</th><th>Preço mínimo</th><th>PE ÷ exposição</th><th>Taxa − perda</th><th>IME 12m</th><th>AP 12m</th><th>LA ex post</th><th>Contratação ÷ aprovação</th><th>% abaixo do preço mínimo</th><th>Ação</th></tr>`;
+  FX.forEach((n,i)=>{const [a,c]=acao(LAfx[i]);
+    h+=`<tr><td class="esq"><span class="f" style="background:${CORFX[i]}"></span> ${n}</td><td>${fmt(SH[i])}%</td><td>${fmt(TAXAM[i])}%</td><td>${PMIN[i]}%</td><td>${fmt(PEX[i])}%</td>
+    <td style="${i===4?"color:var(--vermelho);font-weight:700":""}">${fmt(TAXAM[i]-PEX[i])}</td><td><span class="f f${farol("IME",IMEfx[i])}"></span> ${fmt(IMEfx[i])}%</td><td>${fmt(APfx[i])}%</td>
+    <td><span class="f f${farol("LA",LAfx[i])}"></span> ${fmt(LAfx[i],2)}</td><td>${CONVA[i]}% → <b style="color:${CONVB[i]<CONVA[i]-5?C.r:"inherit"}">${CONVB[i]}%</b></td><td>${fmt(ABX[i])}%</td><td><span class="tag" style="background:${c}">${a}</span></td></tr>`;});
+  document.getElementById("tFaixa").innerHTML=h;
+  rodarSim();
+}
+(function(){let h="<tr><th class='esq'>Escore \\ taxa a.a.</th>"+TAXAB.map(t=>`<th>${t}</th>`).join("")+"<th>% abaixo</th></tr>";
+  ET.forEach((r,i)=>{h+=`<tr><td class="esq"><b>${FXc[i]}</b> <small>(mín. ${PMIN[i]}%)</small></td>`+r.map((v,j)=>`<td class="${TAXAMID[j]<PMIN[i]?"abaixo":""}" style="background:rgba(140,29,44,${.08+v/22});color:${v>12?"#fff":"#222"}">${fmt(v)}</td>`).join("")+`<td><b>${fmt(ABX[i])}%</b></td></tr>`;});
+  document.getElementById("tEscoreTaxa").innerHTML=h;})();
+(function(){const RT=["99,5–173,8%","77,3–99,5%","67,1–77,3%","59,2–67,1%","53,7–59,2%","47,8–53,7%","40,5–47,8%","31,2–40,5%","20,7–31,2%","0–20,7%"];
+  const CT=["0–3,6","3,6–5,5","5,5–7,5","7,5–9,7","9,7–12,4","12,4–15,9","15,9–21,3","21,3–31,5","31,5–100","> 100"];
+  const MM=[[12.8,11.2,11.6,12.9,13.3,13.3,14.4,17.1,29.9,64.7],[11.7,11.7,13.0,13.8,13.7,14.5,16.6,19.2,27.4,50.8],[9.1,9.7,12.2,12.7,14.0,15.4,18.9,21.7,30.8,46.7],
+    [8.5,9.2,10.2,10.9,12.0,13.7,15.2,20.0,28.1,48.3],[7.7,8.2,9.7,10.1,10.3,11.8,15.0,17.1,23.6,41.7],[7.0,7.5,8.1,8.7,9.9,11.4,13.0,14.2,22.1,38.6],
+    [6.1,6.8,6.8,7.5,9.1,9.9,11.9,15.2,20.3,35.4],[5.1,5.4,6.1,5.6,7.8,8.2,10.0,12.9,15.6,22.8],[4.1,4.5,4.3,4.3,5.1,6.1,6.6,8.4,11.5,18.2],[2.5,2.2,2.2,2.1,2.4,2.5,3.1,3.6,4.4,4.8]];
+  let h="<tr><th class='esq'>Taxa \\ comprom. (%)</th>"+CT.map(t=>`<th>${t}</th>`).join("")+"</tr>";
+  MM.forEach((r,i)=>{h+=`<tr><td class="esq">${RT[i]}</td>`+r.map(v=>`<td class="${v>=20?"fronteira":""}" style="background:rgba(217,130,43,${.06+v/55});color:${v>30?"#fff":"#222"}">${fmt(v)}</td>`).join("")+"</tr>";});
+  document.getElementById("tTaxaComp").innerHTML=h;})();
+const BASE_MI=600;
+function rodarSim(){const p={esc:+document.getElementById("pEscore").value,comp:+document.getElementById("pComp").value,rest:+document.getElementById("pRest").value,taxa:+document.getElementById("pTaxa").value};
+  document.getElementById("pTaxaV").textContent=p.taxa;
+  const s=simular(p),b=BASE;
+  const la0=b.m0/b.p0,la1=s.v1?s.m1/s.p1:0,ime0=b.i0/b.v0,ime1=s.v1?s.i1/s.v1:0,res0=BASE_MI*(b.m0-b.p0)/100,res1=BASE_MI*(s.m1-s.p1)/100;
+  const dentro=farol("LA",la1)!=="r"&&farol("IME",ime1)!=="r";
+  const box=(t,a,d,cor)=>`<div class="card"><div class="antes">${t}</div><div class="val" style="color:${cor}">${d}</div><div class="antes">${a}</div></div>`;
+  document.getElementById("simRes").innerHTML=
+    box("Produção mantida",`antes: R$ ${fmt(BASE_MI,0)} mi`,`${fmt(s.v1/b.v0*100,0)}% · R$ ${fmt(BASE_MI*s.v1/b.v0,0)} mi`,"#1f2328")+
+    box("IME 12m esperado",`antes: ${fmt(ime0)}% · limite ${fmt(M.IME.lim)}%`,fmt(ime1)+"%",C[farol("IME",ime1)])+
+    box("LA ex post esperado",`antes: ${fmt(la0,2)} · limite ${fmt(M.LA.lim,2)}`,fmt(la1,2),C[farol("LA",la1)])+
+    box("Resultado por mês de produção",`antes: R$ ${fmt(res0,1)} mi`,`R$ ${fmt(res1,1)} mi`,res1>=0?C.v:C.r)+
+    box("Dentro do apetite?",`IME e LA contra o limite`,dentro?"Sim":"Não",dentro?C.v:C.r);
+  mk("cSimVol",{type:"bar",data:{labels:FXc,datasets:[{label:"Produção atual (R$ mi)",data:s.fx.map(f=>BASE_MI*f.v0),backgroundColor:"#c9d0e6"},{label:"Com a política (R$ mi)",data:s.fx.map(f=>BASE_MI*f.v1),backgroundColor:C.vinho}]},
+    options:{plugins:{title:{display:true,text:"Produção por faixa"}},scales:{y:{beginAtZero:true}}}});
+  mk("cSimLA",{type:"bar",plugins:[apetite],data:{labels:FXc,datasets:[{label:"LA atual",data:s.fx.map(f=>f.m0/f.p0),backgroundColor:"#c9d0e6"},
+    {label:"LA com a política",data:s.fx.map(f=>f.v1?f.m1/f.p1:null),backgroundColor:s.fx.map(f=>f.v1?C[farol("LA",f.m1/f.p1)]:C.n)}]},
+    options:{plugins:{title:{display:true,text:"LA ex post por faixa"},apetite:{chave:"LA"}},scales:{y:{min:0,max:2}}}});}
+["pEscore","pComp","pRest","pTaxa"].forEach(id=>document.getElementById(id).addEventListener("input",rodarSim));
+
+// =====================================================================
+// GRÁFICOS ESTÁTICOS (não dependem do apetite)
+// =====================================================================
+function renderEstaticos(){
+  cascata("cResumoPonte",["Provisão set/26","Novas concessões","Migração de estágio","Piora no estágio","Liquidações","Baixas","Provisão out/26"],[1640,45,70,25,-30,-84,1666],[C.azul,C.r,C.r,C.r,C.v,C.contabil,C.azul],0);
+  cascata("cResumoTaxa",["Taxa mar/26","Risco recorrente","Processo de baixa","Tamanho da carteira","Taxa set/26"],[4.21,6.57,-4.61,0.42,6.59],[C.azul,C.r,C.contabil,C.r,C.azul],2);
+  cascata("cPonteTaxa",["Taxa base mar/26","Entrada em over90","Voltaram a pagar / quitaram","Baixa, cessão, transf., reneg.","Tamanho da carteira","Residual","Taxa atual set/26"],[4.21,7.32,-0.75,-4.61,0.42,0.0,6.59],[C.azul,C.r,C.v,C.contabil,C.r,C.neutra,C.azul],2);
+  cascata("cPonteSaldo",["Início mar/26","Entrada em over90","Quitação","Cura (em dia)","Melhora parcial (< 90)","Transferência p/ prejuízo","Renegociação","Baixa garantia/bens","Permanência","Saída sem informação","Fim set/26"],
+    [994.5,1827.7,-123.3,-37.9,-25.7,-859.9,-90.7,-1.3,-6.2,-0.2,1677.0],[C.azul,C.r,C.v,C.v,C.v,C.contabil,C.contabil,C.contabil,C.neutra,C.neutra,C.azul],1);
+  const M12=["out/25","nov/25","dez/25","jan/26","fev/26","mar/26","abr/26","mai/26","jun/26","jul/26","ago/26","set/26"];
+  const ENT=[235,240,250,238,245,262,250,260,248,330,265,280],BOA=[-30,-28,-32,-27,-30,-35,-31,-30,-33,-29,-31,-32],REN=[-14,-16,-15,-13,-18,-15,-16,-14,-15,-17,-13,-15],
+    TRF=[0,0,-430,0,0,-1000,0,0,0,0,-380,-420],OUT=[-3,-2,-4,-3,-2,-6,-2,-3,-2,-3,-2,-2];
+  mk("cDecompMes",{type:"bar",data:{labels:M12,datasets:[{label:"Entrada em over90",data:ENT,backgroundColor:C.r},{label:"Saídas boas",data:BOA,backgroundColor:C.v},
+    {label:"Renegociação",data:REN,backgroundColor:"#c9a227"},{label:"Transferência p/ prejuízo",data:TRF,backgroundColor:C.contabil},{label:"Outras",data:OUT,backgroundColor:C.neutra}]},
+    options:{scales:{x:{stacked:true},y:{stacked:true,title:{display:true,text:"R$ mi"}}}}});
+  const TX=[6.1,6.9,5.9,6.7,7.4,4.2,5.2,6.2,7.1,8.0,7.5,6.6],QT=[616,618,599,599,598,570,568,563,556,552,535,518];
+  mk("cTaxaQtd",{plugins:[rotulos],data:{labels:M12.map((m,i)=>TRF[i]<0?m+" ▼":m),datasets:[{type:"line",label:"Taxa over90 (%)",data:TX,borderColor:C.vinho,yAxisID:"y1",tension:.2},
+    {type:"bar",label:"Contratos (mil)",data:QT,backgroundColor:"#c9d0e6",yAxisID:"y"}]},
+    options:{plugins:{rotulos:{on:true,ds:0,texto:i=>fmt(TX[i])+"%"}},scales:{y:{title:{display:true,text:"mil contratos"},beginAtZero:true},y1:{position:"right",grid:{drawOnChartArea:false},min:3,max:9,title:{display:true,text:"over90 %"}}}}});
+  const SB=BOA.map((b,i)=>-b/ENT[i]*100);
+  mk("cSaidaBoa",{type:"line",plugins:[rotulos],data:{labels:M12,datasets:[{label:"Saída boa (%)",data:SB,borderColor:C.v,backgroundColor:C.v+"22",fill:true}]},
+    options:{plugins:{legend:{display:false},rotulos:{on:true,texto:i=>fmt(SB[i],0)}},scales:{y:{min:0,max:20}}}});
+  cascata("cPonteProv",["Provisão set/26","Novas concessões","Migração de estágio","Piora no estágio","Liquidações","Baixas","Provisão out/26"],[1640,45,70,25,-30,-84,1666],[C.azul,C.r,C.r,C.r,C.v,C.contabil,C.azul],0);
+  mk("cReneg",{type:"bar",data:{labels:M12,datasets:[{label:"Saída do over90 por renegociação (R$ mi)",data:REN.map(x=>-x),backgroundColor:"#c9a227"}]},options:{plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}});
+  const MT=[[43.5,24.8,11.0,7.4,8.6,4.7],[19.6,26.8,17.2,14.0,17.3,5.0],[9.4,20.8,18.8,19.1,26.6,5.2],[4.4,13.5,16.5,22.0,38.3,5.4],[1.0,3.9,6.7,13.9,69.0,5.4]];
+  let h="<tr><th class='esq'>Origem \\ 12 meses</th>"+FXc.map(n=>`<th>${n}</th>`).join("")+"<th>Sem escore</th></tr>";
+  MT.forEach((r,i)=>{h+=`<tr><td class="esq"><b>${FXc[i]}</b></td>`+r.map((v,j)=>{const bg=j===5?"#ece6da":j===i?`rgba(110,120,140,${.25+v/120})`:j>i?`rgba(192,57,43,${.15+v/60})`:`rgba(46,125,79,${.15+v/50})`;
+    return `<td style="background:${bg};color:${v>30?"#fff":"#222"}">${fmt(v)}</td>`;}).join("")+"</tr>";});
+  document.getElementById("tMatriz").innerHTML=h;
+  mk("cEstagios",{type:"line",data:{labels:["M0","M1","M2","M3","M4","M5","M6","M7","M8","M9","M10","M11","M12"],datasets:[
+    {label:"Estágio 1",data:[90.7,87.7,84.4,76.5,72.9,70.9,67.7,66.4,65.5,65.2,63.6,62.6,62.2],borderColor:C.azul},{label:"Estágio 2",data:[6.1,8.5,11.1,18.3,19.5,15.7,16.0,16.8,16.7,16.3,16.7,16.8,16.4],borderColor:C.e2}]},options:{scales:{y:{beginAtZero:true}}}});
+  mk("cFunilFaixa",{type:"bar",plugins:[rotulos],data:{labels:FXc,datasets:[{label:"1º sem/25",data:CONVA,backgroundColor:"#c9d0e6"},{label:"2º sem/26",data:CONVB,backgroundColor:C.vinho}]},
+    options:{plugins:{rotulos:{on:true,texto:(i,d)=>(d?CONVB:CONVA)[i]+"%"}},scales:{y:{beginAtZero:true,max:45,title:{display:true,text:"% contratados entre aprovados"}}}}});
+  mk("cTaxaPE",{plugins:[rotulos],data:{labels:FXc,datasets:[{type:"bar",label:"Taxa média (% a.a.)",data:TAXAM,backgroundColor:CORFX,yAxisID:"y"},{type:"line",label:"PE ÷ exposição (%)",data:PEX,borderColor:"#111",yAxisID:"y1"}]},
+    options:{plugins:{rotulos:{on:true,ds:0,texto:i=>"taxa − perda: "+fmt(TAXAM[i]-PEX[i])}},scales:{y:{beginAtZero:true,max:85},y1:{position:"right",grid:{drawOnChartArea:false},min:0,max:30}}}});
+  document.getElementById("tProduto").innerHTML=`<tr><th class="esq">Produto</th><th>Prazo médio</th><th>Mediana</th><th>Prazo ponderado pela exposição</th><th>Carência média (dias)</th><th>% ativos no MOB 12</th><th>Ticket médio</th></tr>
+  <tr><td class="esq">Crédito Pessoal 348</td><td>26,3</td><td>24</td><td>36,0</td><td>32</td><td>45%</td><td>R$ 8,4 mil</td></tr>
+  <tr><td class="esq">Crédito Pessoal 346</td><td>4,4</td><td>2</td><td>11,0</td><td>27</td><td>8%</td><td>R$ 1,9 mil</td></tr>
+  <tr><td class="esq">Capital de Giro</td><td>19,8</td><td>12</td><td>34,2</td><td>41</td><td>36%</td><td>R$ 46,0 mil</td></tr>`;
+  mk("cAtivos",{type:"line",data:{labels:Array.from({length:19},(_,i)=>i),datasets:[{label:"CP 348",data:[100,90,83,77,72,67,62,59,56,53,49,46,40,37,33,31,30,29,28],borderColor:C.vinho},
+    {label:"CP 346",data:[100,75,52,37,28,23,19,16,14,13,11,9,8,7,5,4,4,3,3],borderColor:"#3a1a22"},{label:"Capital de Giro",data:[100,88,78,71,65,60,55,52,49,47,44,41,36,33,30,28,27,25,23],borderColor:C.e2}]},
+    options:{scales:{x:{title:{display:true,text:"MOB"}},y:{min:0,max:100}}}});
+  mk("cPrazo",{type:"bar",data:{labels:["2022","2023","2024","2025","2026"],datasets:[{label:"CP 348",data:[39,29,24,23,22],backgroundColor:C.vinho},{label:"CP 346",data:[32,10,4,4,3],backgroundColor:"#3a1a22"},{label:"Capital de Giro",data:[37,27,20,14,12],backgroundColor:C.e2}]}});
+}
+
+// =====================================================================
+function renderTudo(){const casc=calcularMetas();renderResumo();renderSafras();renderPerfis();renderEstrategia();renderApetite(casc);}
+abrir(0);montarPremissas();renderEstaticos();renderTudo();
+</script>
+</body>
+</html>
